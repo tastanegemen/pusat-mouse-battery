@@ -23,6 +23,6 @@ jobs:
       - name: Check shell and Python syntax
         run: |
           bash -n install.sh
-          /usr/bin/python3 -m py_compile mouse_battery.py mouse_tray.py
+          /usr/bin/python3 -m py_compile mouse_battery.py mouse_i18n.py mouse_tray.py
       - name: Run hardware-independent tests
         run: /usr/bin/python3 -m unittest discover -s tests -v

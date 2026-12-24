@@ -3,7 +3,15 @@ import unittest
 from unittest.mock import Mock, patch
 
 import mouse_battery as core
+import mouse_i18n
 import mouse_tray as tray
+
+
+def setUpModule():
+    # Messages below are asserted in Turkish whatever the machine's language.
+    language = patch.object(mouse_i18n, '_current', 'tr')
+    language.start()
+    unittest.addModuleCleanup(language.stop)
 
 
 def report(percent=70, wired=False):
@@ -130,6 +138,16 @@ class IndicatorTests(unittest.TestCase):
             self.assertFalse(self.app.apply_result(core.parse(report(11)), None))
         self.assertEqual(self.app.last_reading.percent, 11)
         self.app.notify_low.assert_called_once()
+
+    def test_running_indicator_follows_language_change(self):
+        self.app.quit_item = Mock()
+        self.app.request_update = Mock()
+        with patch.object(mouse_i18n, '_current', 'tr'), \
+             patch.object(mouse_i18n, 'saved_language', return_value='es'):
+            self.assertTrue(self.app.tick())
+            self.assertTrue(self.app.tick())
+        self.app.refresh.set_label.assert_called_once_with('Actualizar ahora')
+        self.app.quit_item.set_label.assert_called_once_with('Salir')
 
 
 if __name__ == '__main__':

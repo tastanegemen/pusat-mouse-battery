@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """A nonblocking GNOME AppIndicator for the Monster Pusat receiver."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import logging
@@ -15,7 +16,9 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('AyatanaAppIndicator3', '0.1')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import AyatanaAppIndicator3, GdkPixbuf, GLib, Gtk
+import mouse_i18n
 from mouse_battery import BatteryError, query_battery
+from mouse_i18n import t
 
 POLL_SECONDS = 5
 LOW_BATTERY = 20
@@ -48,7 +51,7 @@ def icon_path_for(percent, wired):
             loader.get_pixbuf().savev(str(path), 'png', [], [])
         return str(path)
     except Exception:
-        logging.exception('Fare ikonu oluşturulamadı')
+        logging.exception('Could not create the mouse icon')
         return 'input-mouse-symbolic'
 
 
@@ -68,19 +71,19 @@ class MouseBatteryIndicator:
             AyatanaAppIndicator3.IndicatorCategory.SYSTEM_SERVICES)
         self.indicator.set_status(AyatanaAppIndicator3.IndicatorStatus.ACTIVE)
         menu = Gtk.Menu()
-        self.item = Gtk.MenuItem(label='Monster Pusat · Pil okunuyor…')
-        self.connection = Gtk.MenuItem(label='USB alıcı aranıyor')
-        self.updated = Gtk.MenuItem(label='Henüz ölçüm yok')
+        self.item = Gtk.MenuItem(label=f"Monster Pusat · {t('reading')}")
+        self.connection = Gtk.MenuItem(label=t('searching'))
+        self.updated = Gtk.MenuItem(label=t('no_measurement'))
         for item in (self.item, self.connection, self.updated):
             item.set_sensitive(False)
             menu.append(item)
         menu.append(Gtk.SeparatorMenuItem())
-        self.refresh = Gtk.MenuItem(label='Şimdi yenile')
+        self.refresh = Gtk.MenuItem(label=t('refresh'))
         self.refresh.connect('activate', self.on_manual_refresh)
         menu.append(self.refresh)
-        quit_item = Gtk.MenuItem(label='Kapat')
-        quit_item.connect('activate', self.on_quit)
-        menu.append(quit_item)
+        self.quit_item = Gtk.MenuItem(label=t('quit'))
+        self.quit_item.connect('activate', self.on_quit)
+        menu.append(self.quit_item)
         menu.show_all()
         self.indicator.set_menu(menu)
         self.indicator.set_icon_full(icon_path_for(None, False), 'Monster Pusat')
@@ -103,8 +106,8 @@ class MouseBatteryIndicator:
         except BatteryError as exc:
             result, error = None, str(exc)
         except Exception:
-            logging.exception('Beklenmeyen pil okuma hatası')
-            result, error = None, 'Pil okunurken beklenmeyen hata oluştu'
+            logging.exception('Unexpected battery read error')
+            result, error = None, t('unexpected_error')
         if not self.closed:
             GLib.idle_add(self.apply_result, result, error)
 
@@ -115,12 +118,12 @@ class MouseBatteryIndicator:
         self.refresh.set_sensitive(True)
         if error:
             self.candidate = None
-            self.item.set_label('Monster Pusat · Pil bilgisi yok')
+            self.item.set_label(f"Monster Pusat · {t('no_data')}")
             self.connection.set_label(error)
             self.indicator.set_label('—', '')
-            self.indicator.set_icon_full(icon_path_for(None, False), 'Pil bilgisi yok')
-            if self.last_success:
-                self.updated.set_label(f'Son başarılı ölçüm: {self.last_success}')
+            self.indicator.set_icon_full(icon_path_for(None, False), t('no_data'))
+            self.updated.set_label(t('last_success', time=self.last_success)
+                                   if self.last_success else t('no_measurement'))
             return False
         previous = self.last_reading
         # A fresh cable flag updates immediately; only percentage jumps within
@@ -130,19 +133,19 @@ class MouseBatteryIndicator:
                    abs(reading.percent - previous.percent) > 12)
         if suspect and self.candidate is None:
             self.candidate = reading
-            self.connection.set_label('Değişiklik doğrulanıyor…')
+            self.connection.set_label(t('confirming'))
             self.confirm_source = GLib.timeout_add_seconds(3, self._confirm)
             return False
         # One additional fresh report bounds confirmation and avoids stale display.
         self.candidate = None
         self.last_reading = reading
         self.last_success = time.strftime('%H:%M:%S')
-        self.item.set_label(f'Monster Pusat · %{reading.percent}')
-        connection = 'USB kablosu bağlı' if reading.wired else '2.4 GHz kablosuz'
+        self.item.set_label(f'Monster Pusat · {mouse_i18n.percent(reading.percent)}')
+        connection = t('cable') if reading.wired else t('wireless')
         if reading.millivolts:
             connection += f' · {reading.millivolts} mV'
         self.connection.set_label(connection)
-        self.updated.set_label(f'Son ölçüm: {self.last_success}')
+        self.updated.set_label(t('last_reading', time=self.last_success))
         self.indicator.set_label(f'{reading.percent}%{" ⚡" if reading.wired else ""}', '')
         self.indicator.set_icon_full(icon_path_for(reading.percent, reading.wired), connection)
         self.notify_low(reading)
@@ -159,11 +162,12 @@ class MouseBatteryIndicator:
         if notify:
             try:
                 subprocess.Popen([notify, '-u', 'critical', '-i', 'battery-low-symbolic',
-                                  'Mouse pili azaldı', f'Pil %{reading.percent}. Lütfen şarj edin.'],
+                                  t('low_title'),
+                                  t('low_body', percent=mouse_i18n.percent(reading.percent))],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 self.last_notify = now
             except OSError:
-                logging.exception('Bildirim gönderilemedi')
+                logging.exception('Could not send the notification')
 
     def _confirm(self):
         self.confirm_source = None
@@ -171,6 +175,11 @@ class MouseBatteryIndicator:
         return False
 
     def tick(self):
+        # Pick up a language chosen by command while the indicator is running.
+        # The other labels are rewritten by the reading requested below.
+        if mouse_i18n.refresh():
+            self.refresh.set_label(t('refresh'))
+            self.quit_item.set_label(t('quit'))
         self.request_update()
         return not self.closed
 
@@ -190,6 +199,10 @@ class MouseBatteryIndicator:
 
 
 def main():
+    mouse_i18n.tolerate_limited_terminals()
+    parser = argparse.ArgumentParser(description='Monster Pusat · Mouse Battery')
+    mouse_i18n.add_arguments(parser)
+    mouse_i18n.handle_arguments(parser, parser.parse_args())
     logging.basicConfig(level=logging.INFO)
     runtime = Path(os.environ.get('XDG_RUNTIME_DIR', Path.home() / '.cache' / 'mouse-battery'))
     runtime.mkdir(parents=True, exist_ok=True)
@@ -197,7 +210,7 @@ def main():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            logging.info('Mouse Battery zaten çalışıyor')
+            logging.info(t('already_running'))
             return
         MouseBatteryIndicator()
         Gtk.main()
