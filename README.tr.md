@@ -18,6 +18,7 @@ Linux pil okuyucusu ve masaüstü göstergesi.
 
 Bu bağımsız bir topluluk projesidir; resmi Monster yazılımı değildir.
 GNOME Ayarlar / UPower pil listesine aygıt eklemez.
+Arayüz [20 dilde](#dil) kullanılabilir ve sistem dilini izler.
 
 ## Hangi sistemlerde çalışır?
 
@@ -94,11 +95,14 @@ python3 mouse_battery.py --lang tr      # bundan sonra Türkçe kullan
 python3 mouse_battery.py --lang auto    # yeniden sistem dilini izle
 ```
 
-`mouse_tray.py` aynı seçenekleri kabul eder. Seçim varsayılan olarak
-`~/.config/mouse-battery/language` dosyasında saklanır ve otomatik başlatmada da
-geçerlidir. Çalışan gösterge yaklaşık beş saniye içinde yeni dile geçer.
+`mouse_tray.py` aynı seçenekleri kabul eder. Seçim
+`$XDG_CONFIG_HOME/mouse-battery/language` (varsayılan olarak
+`~/.config/mouse-battery/language`) dosyasında saklanır ve otomatik başlatmada
+da geçerlidir. Çalışan gösterge yaklaşık beş saniye içinde yeni dile geçer.
 
 `en` English · `zh` 简体中文 · `hi` हिन्दी · `es` Español · `ar` العربية · `fr` Français · `bn` বাংলা · `pt` Português · `ru` Русский · `ur` اردو · `id` Bahasa Indonesia · `de` Deutsch · `ja` 日本語 · `tr` Türkçe · `ko` 한국어 · `vi` Tiếng Việt · `it` Italiano · `fa` فارسی · `pl` Polski · `nl` Nederlands
+
+Metinler `locales/<kod>.json` dosyalarındadır; çeviri düzeltmeleri memnuniyetle karşılanır.
 
 ## Bilinen cihaz davranışı
 

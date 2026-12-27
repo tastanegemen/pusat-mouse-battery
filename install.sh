@@ -25,6 +25,10 @@ if ! command -v udevadm >/dev/null; then
     msg install_requires "This installer requires udev. See README.md." >&2
     exit 1
 fi
+if [[ -x /usr/bin/python3 ]] && ! /usr/bin/python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
+    msg install_python "Python 3.9 or later is required; your distribution's system Python is not supported." >&2
+    exit 1
+fi
 # Select by package manager so derivatives work without a distribution list.
 if command -v apt-get >/dev/null; then
     apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-3.0 \
@@ -78,7 +82,7 @@ Comment=Monster Pusat mouse battery indicator
 EOF
 install -m 0644 -o "$TARGET_USER" -g "$TARGET_GROUP" "$TEMP_DESKTOP" "$AUTOSTART/mouse-battery-indicator.desktop"
 msg install_done 'Installation complete. Battery reading test:'
-sudo -u "$TARGET_USER" /usr/bin/python3 "$DIR/mouse_battery.py" || {
+sudo -H -u "$TARGET_USER" /usr/bin/python3 "$DIR/mouse_battery.py" || {
     msg install_retry 'Replug the receiver and try the test again with the mouse switched on.'
 }
 echo "$(msg install_start 'Start with:') /usr/bin/python3 \"$DIR/mouse_tray.py\""

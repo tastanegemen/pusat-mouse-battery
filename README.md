@@ -200,7 +200,8 @@ bash -n install.sh
 
 Tests use mocked device I/O and do not need a mouse, root, or a graphical session.
 They cover parsing, checksums, malformed replies, disconnects, rediscovery,
-permissions, query timeout, scheduling, cable transitions, and notifications.
+permissions, query timeout, scheduling, cable transitions, notifications,
+and language/translation checks.
 The GitHub Actions workflow runs these checks on Ubuntu runners; a passing run
 is not proof of real hardware or desktop compatibility.
 
