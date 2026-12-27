@@ -28,8 +28,9 @@ Kesin ticari model adı ve firmware sürümü henüz kaydedilmedi.
 | Ortam | Durum |
 | --- | --- |
 | Yukarıdaki Ubuntu ve donanım | Pil okuma ve gösterge doğrulandı |
-| Diğer Ubuntu sürümleri / Debian tabanlı dağıtımlar | Henüz test edilmedi; kurulum betiği apt-get ve udev gerektirir |
-| Fedora, Arch, openSUSE vb. | Henüz test edilmedi; elle bağımlılık ve izin kurulumu gerekir |
+| Diğer Ubuntu sürümleri, Debian, Linux Mint, Pop!_OS (`apt-get`) | Kurulum betiği destekler; gerçek donanımda test edilmedi |
+| Fedora (`dnf`), Arch / Manjaro (`pacman`), openSUSE (`zypper`) | Kurulum betiği destekler; gerçek donanımda test edilmedi |
+| Diğer Linux dağıtımları | Henüz test edilmedi; elle bağımlılık ve izin kurulumu gerekir |
 | Diğer masaüstleri | Henüz test edilmedi; AppIndicator / StatusNotifier desteği gerekir |
 | Başka mimariler | Henüz test edilmedi; HID ioctl sabitleri doğrulanmalıdır |
 | Bluetooth, farklı USB kimliği ve diğer Pusat modelleri | Mevcut cihaz bulma kodu desteklemiyor |
@@ -40,7 +41,14 @@ hidraw ve sysfs arayüzlerini kullanır. Gösterge ayrıca GTK 3, PyGObject,
 Ayatana AppIndicator ve masaüstünün sistem tepsisi desteğine bağlıdır.
 GNOME'da AppIndicator uzantısı etkin olmalıdır.
 
-## Ubuntu kurulumu
+## Ubuntu, Debian, Fedora, Arch ve openSUSE kurulumu
+
+Betik `apt-get`, `dnf`, `pacman` veya `zypper` arasından bulduğu ilk paket
+yöneticisini kullanır. Arch'ta önce sistemi güncelleyin (`sudo pacman -Syu`).
+openSUSE Leap 15.x desteklenmez; sistem Python sürümü 3.9'dan eskidir.
+
+Kurulum, ikon üretimi ve birim testleri Fedora 44, Arch, openSUSE Tumbleweed ve
+Leap 16.0 konteynerlerinde, fare ve masaüstü olmadan kontrol edildi.
 
 Repo klasöründe, normal masaüstü kullanıcınızın terminalinden:
 
@@ -74,6 +82,23 @@ Kablo durumu sonraki başarılı okumada, normalde yaklaşık beş saniye ve sor
 süresi içinde güncellenir. Şimşek **kablo bağlı** demektir; tek başına aktif şarjı
 kanıtlamaz. Aynı bağlantı türünde büyük yüzde değişimleri üç saniye sonra bir ek
 okumayla kontrol edilir. Bağlantı hatasında eski yüzde yerine `—` gösterilir.
+
+## Dil
+
+Okuyucu, gösterge ve kurulum betiği sistem diliyle başlar; sistem dili
+desteklenmiyorsa İngilizce kullanılır. Dili elle seçmek için:
+
+```bash
+python3 mouse_battery.py --list-langs   # kullanılabilir diller
+python3 mouse_battery.py --lang tr      # bundan sonra Türkçe kullan
+python3 mouse_battery.py --lang auto    # yeniden sistem dilini izle
+```
+
+`mouse_tray.py` aynı seçenekleri kabul eder. Seçim varsayılan olarak
+`~/.config/mouse-battery/language` dosyasında saklanır ve otomatik başlatmada da
+geçerlidir. Çalışan gösterge yaklaşık beş saniye içinde yeni dile geçer.
+
+`en` English · `zh` 简体中文 · `hi` हिन्दी · `es` Español · `ar` العربية · `fr` Français · `bn` বাংলা · `pt` Português · `ru` Русский · `ur` اردو · `id` Bahasa Indonesia · `de` Deutsch · `ja` 日本語 · `tr` Türkçe · `ko` 한국어 · `vi` Tiếng Việt · `it` Italiano · `fa` فارسی · `pl` Polski · `nl` Nederlands
 
 ## Bilinen cihaz davranışı
 
@@ -122,7 +147,7 @@ sudo udevadm control --reload-rules
 ```
 
 Alıcıyı yeniden takın. İsteğe bağlı olarak varsayılan ikon önbelleği
-`~/.cache/mouse-battery/` silinebilir. Ortak sistem bağımlılıkları kaldırılmaz.
+`~/.cache/mouse-battery/` ve dil seçimi `~/.config/mouse-battery/` silinebilir. Ortak sistem bağımlılıkları kaldırılmaz.
 
 ## Kaynak ve lisans
 
